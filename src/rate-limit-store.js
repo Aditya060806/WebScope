@@ -6,6 +6,15 @@
  * - redis: distributed counters across instances
  */
 
+// Initialize or repair the expiry in the same Redis operation as the increment.
+const INCREMENT_WINDOW = `
+local count = redis.call('INCR', KEYS[1])
+if redis.call('PTTL', KEYS[1]) == -1 then
+  redis.call('PEXPIRE', KEYS[1], ARGV[1])
+end
+return count
+`;
+
 function loadRedisClientFactory() {
   try {
     const { createClient } = require('redis');
@@ -108,10 +117,10 @@ class RedisRateLimitStore {
     const windowStart = this._windowStart(now);
     const key = this._bucketKey(identity, windowStart);
 
-    const count = await client.incr(key);
-    if (count === 1) {
-      await client.pExpire(key, this.windowMs * 2);
-    }
+    const count = await client.eval(INCREMENT_WINDOW, {
+      keys: [key],
+      arguments: [String(this.windowMs * 2)],
+    });
 
     return { count, windowStart };
   }

@@ -109,6 +109,7 @@ class WebScopeServer {
       type: process.env.WEBSCOPE_RATE_LIMIT_STORE || 'memory',
       windowMs: this.rateLimitWindowMs,
       redisUrl: process.env.WEBSCOPE_REDIS_URL || '',
+      prefix: process.env.WEBSCOPE_RATE_LIMIT_PREFIX || undefined,
     });
 
     this.auditLogEnabled = parseBoolean(process.env.WEBSCOPE_AUDIT_LOG, true);
@@ -124,7 +125,7 @@ class WebScopeServer {
     };
     
     // Start cleanup timer (close browser after inactivity)
-    setInterval(() => {
+    this.cleanupTimer = setInterval(() => {
       if (this.browser && Date.now() - this.lastActivity > 300000) { // 5 minutes
         this.closeBrowser().catch((err) => console.error('Browser cleanup error:', err));
       }
@@ -337,6 +338,7 @@ class WebScopeServer {
   }
 
   async shutdown() {
+    clearInterval(this.cleanupTimer);
     await this.closeBrowser();
 
     if (this.rateLimitStore && typeof this.rateLimitStore.close === 'function') {

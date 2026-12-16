@@ -373,6 +373,11 @@ Advanced auth and traffic controls:
 - File/Redis key stores are reloaded per request so key updates propagate across running instances.
 - `WEBSCOPE_RATE_LIMIT_WINDOW_MS` + `WEBSCOPE_RATE_LIMIT_MAX` enforce request budgets.
 - `WEBSCOPE_RATE_LIMIT_STORE=redis` enables distributed rate limiting across instances.
+  Use the same Redis URL, window, limit and `WEBSCOPE_RATE_LIMIT_PREFIX` (default
+  `webscope:ratelimit`) on every replica serving the same clients. Use separate prefixes
+  for independent deployments. Redis increments and expiry are applied atomically.
+  With a dedicated Redis database configured, run
+  `node benchmarks/redis-rate-limit.cjs` to check shared counters and measure local HTTP throughput.
 - `WEBSCOPE_AUDIT_LOG=true` emits structured JSON audit logs per request.
 
 Example scoped keys:
